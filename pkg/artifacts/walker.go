@@ -78,6 +78,12 @@ type Artifact struct {
 
 	// ModTime is the file's modification time.
 	ModTime int64
+
+	// PackageContext is the package-level context (bundled-executable
+	// inventory for the artifact's directory), computed by the scan
+	// pre-pass for instruction files. Nil = no context available; every
+	// detector must treat nil as "structural anchor absent".
+	PackageContext *PackageContext
 }
 
 // WalkOptions controls the file walker behavior.
