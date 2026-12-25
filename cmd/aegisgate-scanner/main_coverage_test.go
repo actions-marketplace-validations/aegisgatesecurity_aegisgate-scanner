@@ -291,10 +291,10 @@ func TestRunScan_DirectCall_CustomRules(t *testing.T) {
 	// Create config with custom rule (use character class instead of \d
 	// since the minimal YAML parser doesn't unescape \\d)
 	configContent := "enable_ml: false\ncustom_rules:\n  - name: custom_employee_id\n    pattern: \"EMP-[0-9]{6}\"\n    severity: high\n    category: pii-custom\n    description: \"Internal employee ID\"\n"
-	os.WriteFile(filepath.Join(dir, ".aegisgate.yml"), []byte(configContent), 0600)
+	os.WriteFile(filepath.Join(dir, "agcfg.yml"), []byte(configContent), 0600)
 
 	output := captureStdout(func() {
-		code := runScan([]string{dir, "--format", "json"}, "", "")
+		code := runScan([]string{dir, "--format", "json", "--config", filepath.Join(dir, "agcfg.yml")}, "", "")
 		if code != exitFindings {
 			t.Errorf("custom rule should trigger findings: expected %d, got %d", exitFindings, code)
 		}
@@ -579,7 +579,7 @@ func TestRunScan_DirectCall_ConfigFile(t *testing.T) {
 output_format: json
 min_severity: medium
 `
-	os.WriteFile(filepath.Join(dir, ".aegisgate.yml"), []byte(configContent), 0600)
+	os.WriteFile(filepath.Join(dir, "agcfg.yml"), []byte(configContent), 0600)
 
 	output := captureStdout(func() {
 		code := runScan([]string{dir}, "", "")

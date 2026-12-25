@@ -224,6 +224,9 @@ func TestConfig_ToScanOptions_HasDisableRules(t *testing.T) {
 // ---------------------------------------------------------------------
 
 func TestConfig_CustomRulesFromYAML(t *testing.T) {
+	// Scan-integrity doctrine (2026-12-25): policy keys are trusted-zone
+	// only (explicit path). These parsing tests use LoadFile; scan-root
+	// configs are covered by config_integrity_test.go.
 	dir := t.TempDir()
 	yamlContent := `custom_rules:
   - name: custom_employee_id
@@ -246,7 +249,7 @@ disable_rules:
 		t.Fatalf("write config file: %v", err)
 	}
 
-	cfg, err := Load(dir)
+	cfg, err := LoadFile(configPath)
 	if err != nil {
 		t.Fatalf("Load returned error: %v", err)
 	}
@@ -299,6 +302,9 @@ disable_rules:
 // ---------------------------------------------------------------------
 
 func TestConfig_YAML_BaselineAndGitIgnore(t *testing.T) {
+	// Scan-integrity doctrine (2026-12-25): policy keys are trusted-zone
+	// only (explicit path). These parsing tests use LoadFile; scan-root
+	// configs are covered by config_integrity_test.go.
 	dir := t.TempDir()
 	yamlContent := `baseline_path: /path/to/baseline.json
 respect_gitignore: false
@@ -309,7 +315,7 @@ fail_on_severity: critical
 		t.Fatalf("write config file: %v", err)
 	}
 
-	cfg, err := Load(dir)
+	cfg, err := LoadFile(configPath)
 	if err != nil {
 		t.Fatalf("Load returned error: %v", err)
 	}
@@ -330,6 +336,9 @@ fail_on_severity: critical
 // ---------------------------------------------------------------------
 
 func TestConfig_YAML_InlineDisableRules(t *testing.T) {
+	// Scan-integrity doctrine (2026-12-25): policy keys are trusted-zone
+	// only (explicit path). These parsing tests use LoadFile; scan-root
+	// configs are covered by config_integrity_test.go.
 	dir := t.TempDir()
 	yamlContent := `disable_rules: [xss_script_tag, pii_ssn]
 `
@@ -338,7 +347,7 @@ func TestConfig_YAML_InlineDisableRules(t *testing.T) {
 		t.Fatalf("write config file: %v", err)
 	}
 
-	cfg, err := Load(dir)
+	cfg, err := LoadFile(configPath)
 	if err != nil {
 		t.Fatalf("Load returned error: %v", err)
 	}

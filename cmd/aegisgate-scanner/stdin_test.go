@@ -541,7 +541,7 @@ custom_rules:
     pattern: "SECRET_TOKEN_[A-Z]+"
     description: "Detects test tokens"
 `
-	if err := os.WriteFile(filepath.Join(dir, ".aegisgate.yml"), []byte(configContent), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "agcfg.yml"), []byte(configContent), 0600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -550,8 +550,9 @@ custom_rules:
 	defer cleanupStdin()
 
 	exitCode := runScanStdin(&scanArgs{
-		path:   "-",
-		format: "json",
+		path:       "-",
+		format:     "json",
+		configPath: filepath.Join(dir, "agcfg.yml"),
 	})
 	if exitCode != exitFindings {
 		t.Errorf("expected exitFindings (%d) for custom rule match, got %d", exitFindings, exitCode)
