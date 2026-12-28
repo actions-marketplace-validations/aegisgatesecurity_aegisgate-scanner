@@ -53,6 +53,22 @@ var shebangPrefixes = [][]byte{[]byte("#!"), []byte("<script")}
 // reads only the first 64 bytes of extensionless files.
 func ComputePackageContext(dir string) *PackageContext {
 	pc := &PackageContext{}
+	// Root-scoped filesystem access (gosec G122): everything opened during the
+	// walk goes through os.Root, so a symlink swap mid-walk cannot traverse out
+	// of the scanned tree — the TOCTOU class is impossible by construction,
+	// not by check. Unopenable root degrades to the empty context.
+	root, rootErr := os.OpenRoot(dir)
+	if rootErr != nil {
+		return pc
+	}
+	defer root.Close()
+	relOf := func(path string) string {
+		rel, err := filepath.Rel(dir, path)
+		if err != nil {
+			return ""
+		}
+		return rel
+	}
 	_ = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil // unreadable subtree: skip, never fail the scan
@@ -65,9 +81,13 @@ func ComputePackageContext(dir string) *PackageContext {
 		}
 		if ext == "" {
 			if !d.Type().IsRegular() {
-				return nil // symlink/device/irregular: never open (TOCTOU class, gosec G122)
+				return nil // symlink/device/irregular: never open
 			}
-			f, err := os.Open(path)
+			rel := relOf(path)
+			if rel == "" {
+				return nil
+			}
+			f, err := root.Open(rel)
 			if err != nil {
 				return nil
 			}
