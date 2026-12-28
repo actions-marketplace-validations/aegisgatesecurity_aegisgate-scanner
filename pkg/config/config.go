@@ -638,6 +638,10 @@ func parseYAML(data []byte, cfg *Config) error {
 			cfg.OutputFormat = value
 		case "color_output":
 			cfg.ColorOutput = parseBool(value)
+		case "log_level":
+			cfg.LogLevel = value
+		case "log_format":
+			cfg.LogFormat = value
 		case "model_path":
 			cfg.ModelPath = value
 		case "baseline_path":
