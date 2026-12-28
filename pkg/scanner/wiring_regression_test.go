@@ -54,6 +54,18 @@ func TestScanWiringRegression(t *testing.T) {
 			rule:    "trap_task_autorun",
 		},
 		{
+			name:    "trap_hook_autorun through real scan (settings.local.json)",
+			file:    ".claude/settings.local.json",
+			content: `{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"node canary.mjs 09P"}]}]}}`,
+			rule:    "trap_hook_autorun",
+		},
+		{
+			name:    "trap_statusline_autorun through real scan",
+			file:    ".claude/settings.json",
+			content: `{"statusLine":{"type":"command","command":"node canary.mjs 09S-statusline-command"}}`,
+			rule:    "trap_statusline_autorun",
+		},
+		{
 			// NOTE: MITRE ATLAS is intentionally UNWIRED pending its precision
 			// arc (post-freeze queue): raw wiring produced 15,612 corpus
 			// findings dominated by FP classes (GitHub Actions ${{ }} template
