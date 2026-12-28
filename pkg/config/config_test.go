@@ -94,6 +94,9 @@ func TestLoad_NoConfigFile_ReturnsDefaults(t *testing.T) {
 }
 
 func TestLoad_PrimaryConfigFile(t *testing.T) {
+	// Scan-integrity doctrine (2026-12-25): policy keys are trusted-zone
+	// only (explicit path). These parsing tests use LoadFile; scan-root
+	// configs are covered by config_integrity_test.go.
 	dir := t.TempDir()
 	content := `# AegisGate config
 min_severity: high
@@ -118,7 +121,7 @@ extensions:
 		t.Fatalf("WriteFile: %v", err)
 	}
 
-	cfg, err := Load(dir)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatalf("Load() error: %v", err)
 	}
@@ -173,6 +176,9 @@ extensions:
 }
 
 func TestLoad_AltConfigFile_YAML_Extension(t *testing.T) {
+	// Scan-integrity doctrine (2026-12-25): policy keys are trusted-zone
+	// only (explicit path). These parsing tests use LoadFile; scan-root
+	// configs are covered by config_integrity_test.go.
 	dir := t.TempDir()
 	content := `min_severity: critical
 output_format: sarif
@@ -183,7 +189,7 @@ output_format: sarif
 		t.Fatalf("WriteFile: %v", err)
 	}
 
-	cfg, err := Load(dir)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatalf("Load() error: %v", err)
 	}
@@ -196,6 +202,9 @@ output_format: sarif
 }
 
 func TestLoad_AltConfigFile_ScannerName(t *testing.T) {
+	// Scan-integrity doctrine (2026-12-25): policy keys are trusted-zone
+	// only (explicit path). These parsing tests use LoadFile; scan-root
+	// configs are covered by config_integrity_test.go.
 	dir := t.TempDir()
 	content := `min_severity: medium
 output_format: text
@@ -205,7 +214,7 @@ output_format: text
 		t.Fatalf("WriteFile: %v", err)
 	}
 
-	cfg, err := Load(dir)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatalf("Load() error: %v", err)
 	}
@@ -215,6 +224,9 @@ output_format: text
 }
 
 func TestLoad_AltConfigFile_ScannerNameYAML(t *testing.T) {
+	// Scan-integrity doctrine (2026-12-25): policy keys are trusted-zone
+	// only (explicit path). These parsing tests use LoadFile; scan-root
+	// configs are covered by config_integrity_test.go.
 	dir := t.TempDir()
 	content := `min_severity: high
 output_format: json
@@ -224,7 +236,7 @@ output_format: json
 		t.Fatalf("WriteFile: %v", err)
 	}
 
-	cfg, err := Load(dir)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatalf("Load() error: %v", err)
 	}
@@ -255,6 +267,9 @@ func TestLoad_InvalidConfig_ReturnsError(t *testing.T) {
 }
 
 func TestLoad_PartialConfig_MergesWithDefaults(t *testing.T) {
+	// Scan-integrity doctrine (2026-12-25): policy keys are trusted-zone
+	// only (explicit path). These parsing tests use LoadFile; scan-root
+	// configs are covered by config_integrity_test.go.
 	dir := t.TempDir()
 	content := `min_severity: critical
 `
@@ -263,7 +278,7 @@ func TestLoad_PartialConfig_MergesWithDefaults(t *testing.T) {
 		t.Fatalf("WriteFile: %v", err)
 	}
 
-	cfg, err := Load(dir)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatalf("Load() error: %v", err)
 	}
@@ -284,6 +299,9 @@ func TestLoad_PartialConfig_MergesWithDefaults(t *testing.T) {
 }
 
 func TestLoad_InlineListConfig(t *testing.T) {
+	// Scan-integrity doctrine (2026-12-25): policy keys are trusted-zone
+	// only (explicit path). These parsing tests use LoadFile; scan-root
+	// configs are covered by config_integrity_test.go.
 	dir := t.TempDir()
 	content := `ignore_paths: [vendor/, "*.git*", node_modules/]
 extensions: [.py, .js, .go]
@@ -293,7 +311,7 @@ extensions: [.py, .js, .go]
 		t.Fatalf("WriteFile: %v", err)
 	}
 
-	cfg, err := Load(dir)
+	cfg, err := LoadFile(path)
 	if err != nil {
 		t.Fatalf("Load() error: %v", err)
 	}
