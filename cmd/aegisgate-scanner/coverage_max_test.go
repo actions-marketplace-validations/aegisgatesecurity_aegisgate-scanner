@@ -51,7 +51,7 @@ func TestRunScan_CustomRuleInvalidRegex(t *testing.T) {
     category: test
     description: bad pattern
 `
-	os.WriteFile(filepath.Join(dir, ".aegisgate.yml"), []byte(configContent), 0600)
+	os.WriteFile(filepath.Join(dir, "agcfg.yml"), []byte(configContent), 0600)
 	// Create a file to scan
 	os.WriteFile(filepath.Join(dir, "test.txt"), []byte("some content"), 0600)
 
@@ -59,7 +59,7 @@ func TestRunScan_CustomRuleInvalidRegex(t *testing.T) {
 	r, w, _ := os.Pipe()
 	os.Stderr = w
 
-	exitCode := run([]string{"aegisgate-scanner", "scan", dir, "--no-ml", "--quiet"})
+	exitCode := run([]string{"aegisgate-scanner", "scan", dir, "--no-ml", "--quiet", "--config", filepath.Join(dir, "agcfg.yml")})
 
 	w.Close()
 	os.Stderr = origStderr
@@ -84,14 +84,14 @@ func TestRunScan_VerboseCustomRules(t *testing.T) {
     description: test custom rule
 enable_ml: false
 `
-	os.WriteFile(filepath.Join(dir, ".aegisgate.yml"), []byte(configContent), 0600)
+	os.WriteFile(filepath.Join(dir, "agcfg.yml"), []byte(configContent), 0600)
 	os.WriteFile(filepath.Join(dir, "test.txt"), []byte("TESTTOKEN12345"), 0600)
 
 	origStderr := os.Stderr
 	r, w, _ := os.Pipe()
 	os.Stderr = w
 
-	exitCode := run([]string{"aegisgate-scanner", "scan", dir, "--verbose", "--quiet", "--format", "json"})
+	exitCode := run([]string{"aegisgate-scanner", "scan", dir, "--verbose", "--quiet", "--format", "json", "--config", filepath.Join(dir, "agcfg.yml")})
 
 	w.Close()
 	os.Stderr = origStderr
@@ -856,7 +856,7 @@ func TestRunScanStdin_CustomRuleInvalidRegex(t *testing.T) {
     description: bad
 enable_ml: false
 `
-	os.WriteFile(".aegisgate.yml", []byte(configContent), 0600)
+	os.WriteFile("agcfg.yml", []byte(configContent), 0600)
 
 	origStdin := os.Stdin
 	r, w, _ := os.Pipe()
@@ -870,7 +870,7 @@ enable_ml: false
 	er, ew, _ := os.Pipe()
 	os.Stderr = ew
 
-	exitCode := runScanStdin(&scanArgs{path: "-", format: "json"})
+	exitCode := runScanStdin(&scanArgs{path: "-", format: "json", configPath: "agcfg.yml"})
 
 	ew.Close()
 	os.Stderr = origStderr
