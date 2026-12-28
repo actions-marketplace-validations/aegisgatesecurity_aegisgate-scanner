@@ -64,6 +64,9 @@ func ComputePackageContext(dir string) *PackageContext {
 			return nil
 		}
 		if ext == "" {
+			if !d.Type().IsRegular() {
+				return nil // symlink/device/irregular: never open (TOCTOU class, gosec G122)
+			}
 			f, err := os.Open(path)
 			if err != nil {
 				return nil
