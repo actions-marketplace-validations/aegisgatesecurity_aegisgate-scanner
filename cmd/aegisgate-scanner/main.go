@@ -56,7 +56,7 @@ import (
 // The Makefile passes -ldflags="-X main.Version=$(VERSION)" using the
 // VERSION file. When running via `go run` without ldflags, this default
 // is used. Keep it in sync with the VERSION file.
-var Version = "0.15.5"
+var Version = "0.15.6"
 
 // Exit codes.
 const (
