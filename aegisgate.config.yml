@@ -21,7 +21,7 @@ ignore_paths:
   - "models"
   - "lib"
   - ".aegisgate-baseline.json"
-  - ".aegisgate.yml"
+  - "aegisgate.config.yml"
   - "*.test"
   - "*.out"
   - "*.prof"

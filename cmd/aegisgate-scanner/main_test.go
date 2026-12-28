@@ -1480,9 +1480,9 @@ min_severity: low
 enable_ml: false
 color_output: false
 `
-	writeFile(t, dir, ".aegisgate.yml", configContent)
+	writeFile(t, dir, "agcfg.yml", configContent)
 
-	stdout, _, code := runBinary(t, dir, "scan", ".")
+	stdout, _, code := runBinary(t, dir, "scan", ".", "--config", "agcfg.yml")
 
 	if code != exitFindings {
 		t.Errorf("expected exit code %d, got %d", exitFindings, code)

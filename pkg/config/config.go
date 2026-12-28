@@ -206,12 +206,107 @@ func Load(scanRoot string) (*Config, error) {
 		return nil, fmt.Errorf("parse config file %s: %w", configPath, err)
 	}
 
+	// The scan root is UNTRUSTED territory: a config file found there was
+	// shipped with the artifact under test and must never control scan
+	// policy (severity thresholds, ignore paths, disabled rules, baselines,
+	// custom rules, caches). Only cosmetic keys are honored; any attempt
+	// to set a security-relevant key is a hard error so suppression is
+	// impossible, not merely discouraged. (Scan-integrity fix, 2026-12-25:
+	// PoC showed a scan-root .aegisgate.yml with min_severity:critical
+	// silently returned a clean scan for a malicious artifact.)
+	if err := rejectUntrustedPolicyKeys(cfg, configPath); err != nil {
+		return nil, err
+	}
+
 	// Validate the configuration.
 	if err := cfg.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid config in %s: %w", configPath, err)
 	}
 
 	return cfg, nil
+}
+
+// rejectUntrustedPolicyKeys fails closed when a config loaded from the scan
+// root (untrusted) sets any security-relevant key. Compare against defaults:
+// a key that differs from Default() was explicitly set by the file.
+func rejectUntrustedPolicyKeys(cfg *Config, configPath string) error {
+	def := Default()
+	var offending []string
+
+	if !equalStringSlices(cfg.IgnorePaths, def.IgnorePaths) {
+		offending = append(offending, "ignore_paths")
+	}
+	if !equalStringSlices(cfg.Extensions, def.Extensions) {
+		offending = append(offending, "extensions")
+	}
+	if cfg.MaxFileSize != def.MaxFileSize {
+		offending = append(offending, "max_file_size")
+	}
+	if cfg.FollowSymlinks != def.FollowSymlinks {
+		offending = append(offending, "follow_symlinks")
+	}
+	if cfg.MinSeverity != def.MinSeverity {
+		offending = append(offending, "min_severity")
+	}
+	if cfg.EnableML != def.EnableML {
+		offending = append(offending, "enable_ml")
+	}
+	if cfg.MLThreshold != def.MLThreshold {
+		offending = append(offending, "ml_threshold")
+	}
+	if cfg.MaxFindingsPerFile != def.MaxFindingsPerFile {
+		offending = append(offending, "max_findings_per_file")
+	}
+	if cfg.ModelPath != def.ModelPath {
+		offending = append(offending, "model_path")
+	}
+	if cfg.BaselinePath != def.BaselinePath {
+		offending = append(offending, "baseline_path")
+	}
+	if cfg.CacheEnabled != def.CacheEnabled {
+		offending = append(offending, "cache_enabled")
+	}
+	if cfg.CacheDir != def.CacheDir {
+		offending = append(offending, "cache_dir")
+	}
+	if cfg.CacheMaxEntries != def.CacheMaxEntries {
+		offending = append(offending, "cache_max_entries")
+	}
+	if cfg.CacheMaxAge != def.CacheMaxAge {
+		offending = append(offending, "cache_max_age")
+	}
+	if len(cfg.CustomRules) != 0 {
+		offending = append(offending, "custom_rules")
+	}
+	if cfg.RespectGitIgnore != def.RespectGitIgnore {
+		offending = append(offending, "respect_gitignore")
+	}
+	if cfg.FailOnSeverity != def.FailOnSeverity {
+		offending = append(offending, "fail_on_severity")
+	}
+	if !equalStringSlices(cfg.DisableRules, def.DisableRules) {
+		offending = append(offending, "disable_rules")
+	}
+
+	if len(offending) > 0 {
+		return fmt.Errorf(
+			"untrusted config %s (found in the directory being scanned) sets security-relevant key(s): %s — "+
+				"the scanned artifact cannot control scan policy; put these keys in a config file passed via --config",
+			configPath, strings.Join(offending, ", "))
+	}
+	return nil
+}
+
+func equalStringSlices(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // findConfigFile searches for a config file in the scan root.
@@ -543,6 +638,10 @@ func parseYAML(data []byte, cfg *Config) error {
 			cfg.OutputFormat = value
 		case "color_output":
 			cfg.ColorOutput = parseBool(value)
+		case "log_level":
+			cfg.LogLevel = value
+		case "log_format":
+			cfg.LogFormat = value
 		case "model_path":
 			cfg.ModelPath = value
 		case "baseline_path":

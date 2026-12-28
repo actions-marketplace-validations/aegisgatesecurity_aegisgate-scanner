@@ -56,7 +56,7 @@ import (
 // The Makefile passes -ldflags="-X main.Version=$(VERSION)" using the
 // VERSION file. When running via `go run` without ldflags, this default
 // is used. Keep it in sync with the VERSION file.
-var Version = "0.15.3"
+var Version = "0.15.6"
 
 // Exit codes.
 const (
@@ -1325,10 +1325,19 @@ func runScanStdin(opts *scanArgs) int {
 		slog.Warn("stdin content appears to be binary")
 	}
 
-	// Load config from current directory.
-	cfg, err := config.Load(".")
-	if err != nil {
-		slog.Error("configuration error", "error", err)
+	// Load configuration. An explicit --config path is the trusted zone
+	// (full power); otherwise the current directory is consulted, which is
+	// UNTRUSTED territory — policy keys in a config found there are
+	// rejected fail-closed (scan-integrity fix, 2026-12-25).
+	var cfg *config.Config
+	var cfgErr error
+	if opts.configPath != "" {
+		cfg, cfgErr = config.LoadFile(opts.configPath)
+	} else {
+		cfg, cfgErr = config.Load(".")
+	}
+	if cfgErr != nil {
+		slog.Error("configuration error", "error", cfgErr)
 		return exitError
 	}
 	applyCLIOverrides(cfg, opts)

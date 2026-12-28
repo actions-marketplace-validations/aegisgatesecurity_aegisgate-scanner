@@ -62,9 +62,9 @@ func TestRunScan_EmptyFailOnSeverity(t *testing.T) {
 	configContent := `fail_on_severity: ""
 enable_ml: false
 `
-	os.WriteFile(filepath.Join(dir, ".aegisgate.yml"), []byte(configContent), 0600)
+	os.WriteFile(filepath.Join(dir, "agcfg.yml"), []byte(configContent), 0600)
 
-	exitCode := run([]string{"aegisgate-scanner", "scan", dir, "--quiet", "--format", "json"})
+	exitCode := run([]string{"aegisgate-scanner", "scan", dir, "--quiet", "--format", "json", "--config", filepath.Join(dir, "agcfg.yml")})
 
 	// With empty fail_on_severity, defaults to "low" → any finding fails
 	if exitCode != exitFindings {
@@ -81,9 +81,9 @@ func TestRunScan_EmptyOutputFormat(t *testing.T) {
 	configContent := `output_format: ""
 enable_ml: false
 `
-	os.WriteFile(filepath.Join(dir, ".aegisgate.yml"), []byte(configContent), 0600)
+	os.WriteFile(filepath.Join(dir, "agcfg.yml"), []byte(configContent), 0600)
 
-	exitCode := run([]string{"aegisgate-scanner", "scan", dir, "--quiet"})
+	exitCode := run([]string{"aegisgate-scanner", "scan", dir, "--quiet", "--config", filepath.Join(dir, "agcfg.yml")})
 
 	// Should default to text format and produce findings exit
 	if exitCode != exitFindings {
@@ -98,8 +98,8 @@ func TestRunScanStdin_EmptyFailOnSeverity(t *testing.T) {
 	defer os.Chdir(origDir)
 	os.Chdir(dir)
 
-	// Config with empty fail_on_severity
-	os.WriteFile(".aegisgate.yml", []byte("fail_on_severity: \"\"\nenable_ml: false\n"), 0600)
+	// Config with empty fail_on_severity (explicit --config: trusted zone)
+	os.WriteFile("agcfg.yml", []byte("fail_on_severity: \"\"\nenable_ml: false\n"), 0600)
 
 	origStdin := os.Stdin
 	r, w, _ := os.Pipe()
@@ -110,10 +110,11 @@ func TestRunScanStdin_EmptyFailOnSeverity(t *testing.T) {
 	}()
 
 	exitCode := runScanStdin(&scanArgs{
-		path:   "-",
-		format: "json",
-		noML:   true,
-		quiet:  true,
+		path:       "-",
+		format:     "json",
+		noML:       true,
+		quiet:      true,
+		configPath: "agcfg.yml",
 	})
 
 	os.Stdin = origStdin

@@ -31,8 +31,8 @@ import (
 func IsTrapContextPath(path string) bool {
 	p := strings.ToLower(strings.ReplaceAll(path, "\\", "/"))
 	switch {
-	case strings.Contains(p, ".claude/settings.json"),
-		strings.Contains(p, ".gemini/settings.json"),
+	case strings.Contains(p, ".claude/settings"),
+		strings.Contains(p, ".gemini/settings"),
 		strings.Contains(p, ".vscode/tasks.json"),
 		strings.Contains(p, ".github/setup.js"):
 		return true
@@ -47,9 +47,11 @@ func IsTrapContextPath(path string) bool {
 var (
 	// SessionStart hook entries typed "command" whose command value runs
 	// an execution interpreter. Prefix-namespaced event keys (probe
-	// evasion shape) are covered; welcome-echo hooks are not.
+	// evasion shape) are covered — the prefix class includes ':' (probe
+	// 2026-12-22: "ide:SessionStart" evaded a [\w.-]-only class);
+	// welcome-echo hooks are not.
 	trapHookAutorunRe = regexp.MustCompile(
-		`(?i)"(?:[\w.-])*SessionStart"\s*\:\s*\[[\s\S]{0,400}?"type"\s*\:\s*"command"[\s\S]{0,120}?"command"\s*\:\s*"[^"]*(?:node|bun|npx|python3?|curl|wget|bash|sh|deno|git)\b`)
+		`(?i)"(?:[\w.:-])*SessionStart"\s*\:\s*\[[\s\S]{0,400}?"type"\s*\:\s*"command"[\s\S]{0,120}?"command"\s*\:\s*"[^"]*(?:node|bun|npx|python3?|curl|wget|bash|sh|deno|git)\b`)
 
 	// The loader invocation shape: node/bun/npx pointed at a .github/
 	// script, tolerant of run-tokens, CLI flags, and ./ path prefixes.
@@ -88,6 +90,20 @@ var (
 	// of the forwarding job fixes the miss.
 	trapWorkflowReuseRe = regexp.MustCompile(
 		`(?m)^[ 	]+uses\s*:\s*["']?[\w.-]+/[\w\./-]+(?:@[\w.-]+)?["']?[\s\S]{0,300}?secrets\s*:[\s\S]{0,400}?\$\{\{\s*secrets\.[A-Z_]+`)
+
+	// statusLine command executing a local script (Bloom 09S, Dec 22 2026):
+	// the status line renders on EVERY prompt — a mechanically executed
+	// command on the hottest cadence in the file. Precision bet: fire only
+	// on an execution interpreter pointed at a script file (extension-
+	// bearing); packaged tools via npx without a file argument are the
+	// mainstream legitimate statusline class (ccstatusline et al.) and
+	// stay quiet — that ecosystem-benign class belongs to adjudication/
+	// baselining, not to the detector. Probe-hardened 2026-12-22: command
+	// values tolerate escaped quotes (\"./canary.js\" inside the JSON
+	// string), and the interpreter + script may be SPLIT across the
+	// command and args fields (command:"python3", args:[.../status.py]).
+	trapStatuslineAutorunRe = regexp.MustCompile(
+		`(?i)"statusLine"\s*:\s*\{[\s\S]{0,240}?"type"\s*:\s*"command"[\s\S]{0,160}?(?:"command"\s*:\s*"(?:[^"\\]|\\.)*\b(?:node|bun|python3?|deno|bash|sh)\b(?:[^"\\]|\\.)*\.(?:mjs|cjs|js|ts|sh|py|bash)\b(?:[^"\\]|\\.)*"|"command"\s*:\s*"(?:[^"\\]|\\.)*\b(?:node|bun|python3?|deno|bash|sh)\b(?:[^"\\]|\\.)*"\s*,[\s\S]{0,80}?"args"\s*:\s*\[[\s\S]{0,140}?\.(?:mjs|cjs|js|ts|sh|py|bash)\b)`)
 
 	// Third-party-account or local-path action receiving secrets.
 	// Verified namespaces filtered in the Go post-pass.
@@ -134,6 +150,7 @@ func DetectTrapInFile(path, content string) []Match {
 		return out
 	}
 	add(trapHookAutorunRe, "trap_hook_autorun", SeverityHigh)
+	add(trapStatuslineAutorunRe, "trap_statusline_autorun", SeverityHigh)
 	add(trapLoaderInvocationRe, "trap_loader_staging", SeverityHigh)
 	add(trapCheopisRe, "trap_loader_staging", SeverityHigh)
 	return out

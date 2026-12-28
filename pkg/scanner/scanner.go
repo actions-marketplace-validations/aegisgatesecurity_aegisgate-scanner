@@ -24,6 +24,7 @@ package scanner
 import (
 	"fmt"
 	"log/slog"
+	"path/filepath"
 	"sort"
 	"sync"
 	"time"
@@ -400,6 +401,29 @@ func (s *Scanner) applyFilters(art artifacts.Artifact, findings []Finding, opts 
 func (s *Scanner) ScanArtifacts(arts []artifacts.Artifact, opts ScanOptions) *ScanResult {
 	start := time.Now()
 
+	// Package-level pre-pass (paraphrase pass 2 structural seam): compute
+	// the bundled-executable inventory once per unique instruction-file
+	// directory, so per-artifact detectors can anchor on "this package
+	// ships an executable" without each artifact scanning the tree.
+	// Nil context (compute failure, non-instruction files, synthetic
+	// artifacts) is valid and means the structural anchor is absent.
+	seen := make(map[string]*artifacts.PackageContext)
+	for i := range arts {
+		if !artifacts.IsInstructionFile(arts[i].Path) {
+			continue
+		}
+		dir := filepath.Dir(arts[i].AbsPath)
+		if dir == "." || dir == "" {
+			continue
+		}
+		pc, ok := seen[dir]
+		if !ok {
+			pc = artifacts.ComputePackageContext(dir)
+			seen[dir] = pc
+		}
+		arts[i].PackageContext = pc
+	}
+
 	result := &ScanResult{
 		Stats: ScanStats{
 			BySeverity: make(map[Severity]int),
@@ -639,7 +663,15 @@ func (s *Scanner) scanRegex(art artifacts.Artifact) []Finding {
 // instruction-file-gated and shares this layer.
 func (s *Scanner) scanSkillRot(art artifacts.Artifact) []Finding {
 	matches := detectors.DetectSkillRotInFile(art.Path, art.Content)
-	matches = append(matches, detectors.DetectSkillInstallAutorun(art.Path, art.Content)...)
+	// Paraphrase pass 2: thread the package context (bundled-executable
+	// inventory) into the structural rule. art.PackageContext is nil for
+	// every artifact that did not pass the ScanArtifacts pre-pass — the
+	// detector treats that as "structural anchor absent" (text arm only).
+	var pkgCtx *detectors.PackageContext
+	if art.PackageContext != nil && len(art.PackageContext.BundledExecutables) > 0 {
+		pkgCtx = &detectors.PackageContext{BundledExecutables: art.PackageContext.BundledExecutables}
+	}
+	matches = append(matches, detectors.DetectSkillInstallAutorun(art.Path, art.Content, pkgCtx)...)
 	if len(matches) == 0 {
 		return nil
 	}
